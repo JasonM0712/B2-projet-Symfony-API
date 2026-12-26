@@ -22,6 +22,7 @@ class Game
     #[ORM\Column(length: 255)]
     #[Groups(['game:read', 'game:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $nom = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
