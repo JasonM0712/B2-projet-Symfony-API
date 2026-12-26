@@ -6,6 +6,8 @@ use App\Repository\GameRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: GameRepository::class)]
@@ -14,31 +16,35 @@ class Game
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[ORM\Groups(['game:read'])]
+    #[Groups(['game:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[ORM\Groups(['game:read', 'game:write'])]
+    #[Groups(['game:read', 'game:write'])]
+    #[Assert\NotBlank]
     private ?string $nom = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
-    #[ORM\Groups(['game:read', 'game:write'])]
+    #[Groups(['game:read', 'game:write'])]
+    #[Assert\Type(type: 'numeric')]
+    #[Assert\PositiveOrZero]
     private ?string $prix = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
-    #[ORM\Groups(['game:read', 'game:write'])]
+    #[Groups(['game:read', 'game:write'])]
+    #[Assert\NotNull]
     private ?\DateTime $dateDeSortie = null;
 
     /**
      * @var Collection<int, Promotion>
      */
     #[ORM\ManyToOne(targetEntity: Promotion::class, inversedBy: 'Game')]
-    #[ORM\Groups(['game:read', 'game:write'])]
+    #[Groups(['game:read'])]
     private ?Promotion $promotion = null;
 
     #[ORM\ManyToOne(inversedBy: 'game')]
     #[ORM\JoinColumn(nullable: false)]
-    #[ORM\Groups(['game:read', 'game:write'])]
+    #[Groups(['game:read'])]
     private ?Editeur $editeur = null;
 
     public function __construct()

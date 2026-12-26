@@ -3,13 +3,13 @@
 namespace App\Controller;
 
 use App\Entity\Game;
-use App\Form\GameType;
 use App\Repository\EditeurRepository;
-use App\Repository\GameRepository;
 use App\Repository\PromotionRepository;
+use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,17 +31,32 @@ final class GameController extends AbstractController
         );
     }
 
-    #[Route('/new', name: 'app_game_new', methods: ['POST'])]
-    public function new(Request $request, DenormalizerInterface $denormalizer, EntityManagerInterface $entityManager, ValidatorInterface $validator): JsonResponse
+    #[Route(name: 'app_game_new', methods: ['POST'])]
+    public function new(Request $request, EditeurRepository $EditeurRepository, PromotionRepository $PromotionRepository, DenormalizerInterface $denormalizer, EntityManagerInterface $entityManager, ValidatorInterface $validator): JsonResponse
     {
         
         try {
-            
+
             $data = $request->toArray();
             $game = $denormalizer->denormalize($data, Game::class, null, ['groups' => ['game:write']]);
 
-        } catch (NotNormalizableValueException $e) {
+        } catch (JsonException | NotNormalizableValueException $e) {
             return $this->json(['erreur' => 'Données invalides'], 400);
+        }
+
+        $editeur = $EditeurRepository->find($data['editeurId'] ?? 0); 
+        if(!$editeur){
+            return $this->json(['erreur' => 'Éditeur n\'existe pas'], 422);
+        }
+
+        $game->setEditeur($editeur);
+
+        if (isset($data['promotionId'])) {
+            $promotion = $PromotionRepository->find($data['promotionId']);
+            if(!$promotion){
+                return $this->json(['erreur' => 'Promotion n\'existe pas'], 422);
+            }
+            $game->setPromotion($promotion);
         }
 
         $erreur = $validator->validate($game);  
@@ -57,7 +72,7 @@ final class GameController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_game_show', methods: ['GET'])]
-    public function show(Game $game): Response
+    public function show(?Game $game): Response
     {
         if (!$game) {
             return $this->json(['erreur' => 'Jeu non trouvé'], 404);
@@ -66,29 +81,35 @@ final class GameController extends AbstractController
         return $this->json($game, 200, [], ['groups' => ['game:read']]);
     }
 
-    #[Route('/{id}/edit', name: 'app_game_edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function edit(Request $request, PromotionRepository $PromotionRepository, EditeurRepository $EditeurRepository, ValidatorInterface $validator, DenormalizerInterface $denormalizer, GameRepository $gameRepository, Game $game, EntityManagerInterface $entityManager): JsonResponse
+    #[Route('/{id}', name: 'app_game_edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function edit(Request $request, PromotionRepository $PromotionRepository, EditeurRepository $EditeurRepository, ValidatorInterface $validator, DenormalizerInterface $denormalizer, GameRepository $gameRepository, ?Game $game, EntityManagerInterface $entityManager): JsonResponse
     {
-        $game = $gameRepository->find($game->getId());
 
         if (!$game) {
             return $this->json(['erreur' => 'Jeu non trouvé'], 404);
         }
 
-        $data = $request->toArray();
-
-        try { 
+        try {
+            $data = $request->toArray(); 
             $denormalizer->denormalize($data, Game::class, null, ['groups' => ['game:write'], AbstractNormalizer::OBJECT_TO_POPULATE => $game]);
-        } catch (NotNormalizableValueException $e) {
+        } catch (JsonException | NotNormalizableValueException $e) {
             return $this->json(['erreur' => 'Données invalides'], 400);
         }
 
-        if(isset($data['id'])){
-            $game->setEditeur($EditeurRepository->find($data['id'] ?? 0));
+        if(isset($data['editeurId'])){
+            $editeur = $EditeurRepository->find($data['editeurId']);
+            if(!$editeur){
+                return $this->json(['erreur' => 'Éditeur n\'existe pas'], 422);
+            }
+            $game->setEditeur($editeur);
         }
         
-        if(isset($data['promotion_id'])){
-            $game->setPromotion($PromotionRepository->find($data['promotion_id'] ?? 0));
+        if(isset($data['promotionId'])){
+            $promotion = $PromotionRepository->find($data['promotionId']);
+            if(!$promotion){
+                return $this->json(['erreur' => 'Promotion n\'existe pas'], 422);
+            }
+            $game->setPromotion($promotion);
         }
 
         $erreur = $validator->validate($game);
@@ -103,7 +124,7 @@ final class GameController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_game_delete', methods: ['DELETE'])]
-    public function delete(int $id, Request $request, Game $game, EntityManagerInterface $entityManager): JsonResponse
+    public function delete(int $id, Request $request, ?Game $game, EntityManagerInterface $entityManager): JsonResponse
     {
         if (!$game){
             return $this->json(['erreur' => 'jeu non trouvé'], 404);

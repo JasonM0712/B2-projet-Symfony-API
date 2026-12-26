@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\PromotionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: PromotionRepository::class)]
@@ -12,10 +13,12 @@ class Promotion
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
+    #[Groups(['game:read'])]
     #[ORM\Column]
     private ?int $id = null;
 
     #[ORM\Column]
+    #[Groups(['game:read'])]
     private ?int $promotion = null;
 
     /**
