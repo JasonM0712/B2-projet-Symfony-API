@@ -14,15 +14,15 @@ class Editeur
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['game:read'])]
+    #[Groups(['game:read', 'editeur:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['game:read'])]
+    #[Groups(['game:read', 'editeur:read'])]
     private ?string $nom = null;
 
     #[ORM\Column]
-    #[Groups(['game:read'])]
+    #[Groups(['game:read', 'editeur:read'])]
     private ?int $nombre_employe = null;
 
     /**

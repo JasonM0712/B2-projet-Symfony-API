@@ -13,18 +13,19 @@ class Promotion
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[Groups(['game:read'])]
+    #[Groups(['game:read', 'promotion:read'])]
     #[ORM\Column]
     private ?int $id = null;
 
     #[ORM\Column]
-    #[Groups(['game:read'])]
+    #[Groups(['game:read', 'promotion:read'])]
     private ?int $promotion = null;
 
     /**
      * @var Collection<int, Game>
      */
     #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'promotion')]
+    #[Groups(['game:read', 'promotion:read'])]
     private Collection $Game;
 
     public function __construct()
