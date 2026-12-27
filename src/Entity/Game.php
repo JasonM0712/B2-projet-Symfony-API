@@ -36,9 +36,6 @@ class Game
     #[Assert\NotNull]
     private ?\DateTime $dateDeSortie = null;
 
-    /**
-     * @var Collection<int, Promotion>
-     */
     #[ORM\ManyToOne(targetEntity: Promotion::class, inversedBy: 'Game')]
     #[Groups(['game:read'])]
     private ?Promotion $promotion = null;

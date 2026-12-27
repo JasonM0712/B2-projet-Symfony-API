@@ -23,7 +23,7 @@ class Editeur
 
     #[ORM\Column]
     #[Groups(['game:read', 'editeur:read'])]
-    private ?int $nombre_employe = null;
+    private ?int $nombreEmploye = null;
 
     /**
      * @var Collection<int, Game>
@@ -55,12 +55,12 @@ class Editeur
 
     public function getNombreEmploye(): ?int
     {
-        return $this->nombre_employe;
+        return $this->nombreEmploye;
     }
 
-    public function setNombreEmploye(int $nombre_employe): static
+    public function setNombreEmploye(int $nombreEmploye): static
     {
-        $this->nombre_employe = $nombre_employe;
+        $this->nombreEmploye = $nombreEmploye;
 
         return $this;
     }

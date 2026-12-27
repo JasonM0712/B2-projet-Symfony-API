@@ -25,7 +25,6 @@ class Promotion
      * @var Collection<int, Game>
      */
     #[ORM\OneToMany(targetEntity: Game::class, mappedBy: 'promotion')]
-    #[Groups(['game:read', 'promotion:read'])]
     private Collection $Game;
 
     public function __construct()
