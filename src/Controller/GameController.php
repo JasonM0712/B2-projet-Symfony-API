@@ -7,6 +7,9 @@ use App\Repository\EditeurRepository;
 use App\Repository\PromotionRepository;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Nelmio\ApiDocBundle\Attribute\Model;
+use Nelmio\ApiDocBundle\Attribute\Security;
+use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
@@ -20,10 +23,17 @@ use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-#[Route('api/games')]
+#[Route('/api/games')]
+#[OA\Tag(name: 'Jeux')]
 final class GameController extends AbstractController
 {
     #[Route(name: 'app_game_index', methods: ['GET'])]
+    #[OA\Get(summary: 'Liste des jeux')]
+    #[OA\Response(
+        response: 200,
+        description: 'Tous les jeux, avec leur éditeur et leur promotion',
+        content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: Game::class, groups: ['game:read']))),
+    )]
     public function index(GameRepository $gameRepository): Response
     {
         return $this->json($gameRepository->findAll(), 200, [],
@@ -32,6 +42,26 @@ final class GameController extends AbstractController
     }
 
     #[Route(name: 'app_game_new', methods: ['POST'])]
+    #[OA\Post(summary: 'Créer un jeu')]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            // prix et promotionId sont facultatifs
+            required: ['nom', 'dateDeSortie', 'editeurId'],
+            properties: [
+                new OA\Property(property: 'nom', type: 'string', maxLength: 255, example: 'Animal Crossing'),
+                new OA\Property(property: 'prix', type: 'string', nullable: true, example: '44.99'),
+                new OA\Property(property: 'dateDeSortie', type: 'string', format: 'date', example: '2020-03-20'),
+                new OA\Property(property: 'editeurId', type: 'integer', example: 1),
+                new OA\Property(property: 'promotionId', type: 'integer', nullable: true, example: 1),
+            ],
+        ),
+    )]
+    #[OA\Response(response: 201, description: 'Jeu créé', content: new Model(type: Game::class, groups: ['game:read']))]
+    #[OA\Response(response: 400, description: 'JSON illisible ou valeur du mauvais type')]
+    #[OA\Response(response: 401, description: 'Jeton absent ou invalide')]
+    #[OA\Response(response: 422, description: 'Données invalides (nom vide, prix négatif, éditeur ou promotion inconnus)')]
+    #[Security(name: 'jeton')]
     public function new(Request $request, EditeurRepository $EditeurRepository, PromotionRepository $PromotionRepository, DenormalizerInterface $denormalizer, EntityManagerInterface $entityManager, ValidatorInterface $validator): JsonResponse
     {
         
@@ -72,6 +102,9 @@ final class GameController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_game_show', methods: ['GET'])]
+    #[OA\Get(summary: "Détail d'un jeu")]
+    #[OA\Response(response: 200, description: 'Le jeu demandé', content: new Model(type: Game::class, groups: ['game:read']))]
+    #[OA\Response(response: 404, description: 'Aucun jeu avec cet identifiant')]
     public function show(?Game $game): Response
     {
         if (!$game) {
@@ -82,6 +115,30 @@ final class GameController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_game_edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[OA\Put(
+        summary: 'Modifier un jeu',
+        description: 'Aucun champ obligatoire : seuls les champs envoyés sont modifiés, les autres ne changent pas.',
+    )]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'nom', type: 'string', maxLength: 255, example: 'Animal Crossing'),
+                new OA\Property(property: 'prix', type: 'string', nullable: true, example: '44.99'),
+                new OA\Property(property: 'dateDeSortie', type: 'string', format: 'date', example: '2020-03-20'),
+                new OA\Property(property: 'editeurId', type: 'integer', example: 1),
+                new OA\Property(property: 'promotionId', type: 'integer', nullable: true, example: 1),
+            ],
+            // On n'envoie que le prix pour montrer que le reste ne change pas
+            example: ['prix' => '39.99'],
+        ),
+    )]
+    #[OA\Response(response: 200, description: 'Jeu modifié', content: new Model(type: Game::class, groups: ['game:read']))]
+    #[OA\Response(response: 400, description: 'JSON illisible ou valeur du mauvais type')]
+    #[OA\Response(response: 401, description: 'Jeton absent ou invalide')]
+    #[OA\Response(response: 404, description: 'Aucun jeu avec cet identifiant')]
+    #[OA\Response(response: 422, description: 'Données invalides (nom vide, prix négatif, éditeur ou promotion inconnus)')]
+    #[Security(name: 'jeton')]
     public function edit(Request $request, PromotionRepository $PromotionRepository, EditeurRepository $EditeurRepository, ValidatorInterface $validator, DenormalizerInterface $denormalizer, GameRepository $gameRepository, ?Game $game, EntityManagerInterface $entityManager): JsonResponse
     {
 
@@ -124,6 +181,11 @@ final class GameController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_game_delete', methods: ['DELETE'])]
+    #[OA\Delete(summary: 'Supprimer un jeu')]
+    #[OA\Response(response: 204, description: 'Jeu supprimé')]
+    #[OA\Response(response: 401, description: 'Jeton absent ou invalide')]
+    #[OA\Response(response: 404, description: 'Aucun jeu avec cet identifiant')]
+    #[Security(name: 'jeton')]
     public function delete(int $id, Request $request, ?Game $game, EntityManagerInterface $entityManager): JsonResponse
     {
         if (!$game){

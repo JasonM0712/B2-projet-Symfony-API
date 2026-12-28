@@ -1,0 +1,16 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: API Jeux vidéo
+            description: Consultation publique des jeux vidéo, de leurs éditeurs et de leurs promotions. Création, modification et suppression des jeux réservées aux détenteurs du jeton.
+            version: 1.0.0
+        # Le jeton est envoyé dans l'en-tête Authorization: Bearer <jeton>
+        components:
+            securitySchemes:
+                jeton:
+                    type: http
+                    scheme: bearer
+    areas:
+        # Toutes les routes sous /api, sauf la documentation elle-même
+        path_patterns:
+            - ^/api(?!/doc)
